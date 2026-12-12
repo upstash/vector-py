@@ -292,11 +292,17 @@ def query_requests_to_payload(
         if "filter" in query:
             payload["filter"] = query["filter"]
 
-        if "weighting_strategy" in query:
-            payload["weightingStrategy"] = query["weighting_strategy"].value
+        weighting_strategy = query.get("weighting_strategy")
+        if weighting_strategy is not None:
+            payload["weightingStrategy"] = weighting_strategy.value
 
-        if "fusion_algorithm" in query:
-            payload["fusionAlgorithm"] = query["fusion_algorithm"].value
+        fusion_algorithm = query.get("fusion_algorithm")
+        if fusion_algorithm is not None:
+            payload["fusionAlgorithm"] = fusion_algorithm.value
+
+        query_mode = query.get("query_mode")
+        if query_mode is not None:
+            payload["queryMode"] = query_mode.value
 
         vector = query.get("vector")
         sparse_vector = query.get("sparse_vector")
