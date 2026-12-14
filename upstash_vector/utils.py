@@ -1,3 +1,4 @@
+from dataclasses import replace
 from typing import Any, Dict, List, Sequence, Tuple, Union
 
 from upstash_vector.errors import ClientError
@@ -19,26 +20,20 @@ def sequence_to_vectors(
 
 def _parse_vector(vector: Union[dict, tuple, Vector, Data]) -> Union[Vector, Data]:
     if isinstance(vector, Vector):
-        maybe_data = True
-
         dense = vector.vector
-        if dense is not None:
-            maybe_data = False
-            vector.vector = to_list(dense)
-
         sparse = vector.sparse_vector
-        if sparse is not None:
-            maybe_data = False
-            vector.sparse_vector = to_sparse_vector(sparse)
-
-        if maybe_data and vector.data:
+        if dense is None and sparse is None and vector.data:
             return Data(
                 id=vector.id,
                 data=vector.data,
                 metadata=vector.metadata,
             )
 
-        return vector
+        return replace(
+            vector,
+            vector=to_list(dense) if dense is not None else None,
+            sparse_vector=to_sparse_vector(sparse) if sparse is not None else None,
+        )
     elif isinstance(vector, Data):
         return vector
     elif isinstance(vector, tuple):
@@ -67,9 +62,9 @@ def to_sparse_vector(
     maybe_sparse_vector: Union[SparseVector, TupleAsSparseVectorT],
 ) -> SparseVector:
     if isinstance(maybe_sparse_vector, SparseVector):
-        maybe_sparse_vector.indices = to_list(maybe_sparse_vector.indices)
-        maybe_sparse_vector.values = to_list(maybe_sparse_vector.values)
-        return maybe_sparse_vector
+        return SparseVector(
+            to_list(maybe_sparse_vector.indices), to_list(maybe_sparse_vector.values)
+        )
     elif isinstance(maybe_sparse_vector, tuple):
         if len(maybe_sparse_vector) != 2:
             raise ClientError(
