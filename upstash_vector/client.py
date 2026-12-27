@@ -37,7 +37,7 @@ class Index(IndexOperations):
         retry_interval: float = 1.0,
         allow_telemetry: bool = True,
     ):
-        self._url = url
+        self._url = url.rstrip("/")
         self._client = httpx.Client(
             timeout=httpx.Timeout(
                 timeout=600.0,
@@ -105,7 +105,7 @@ class AsyncIndex(AsyncIndexOperations):
         retry_interval: float = 1.0,
         allow_telemetry: bool = True,
     ):
-        self._url = url
+        self._url = url.rstrip("/")
         self._client = httpx.AsyncClient(
             timeout=httpx.Timeout(
                 timeout=600.0,
