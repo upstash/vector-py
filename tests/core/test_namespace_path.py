@@ -47,14 +47,15 @@ def test_dot_namespace_is_not_accepted(namespace):
         _path_for(namespace, "/query")
 
 
-def test_requested_urls():
+@pytest.mark.parametrize("url", [BASE, BASE + "/"])
+def test_requested_urls(url):
     urls = []
 
     def handler(request: httpx.Request) -> httpx.Response:
         urls.append(str(request.url))
         return httpx.Response(200, json={"result": []})
 
-    index = Index(url=BASE, token="token", retries=0, allow_telemetry=False)
+    index = Index(url=url, token="token", retries=0, allow_telemetry=False)
     index._client = httpx.Client(transport=httpx.MockTransport(handler))
 
     index.fetch(["1"], namespace="user:1")
@@ -74,14 +75,15 @@ def test_requested_urls():
 
 
 @pytest.mark.asyncio
-async def test_requested_urls_async():
+@pytest.mark.parametrize("url", [BASE, BASE + "/"])
+async def test_requested_urls_async(url):
     urls = []
 
     def handler(request: httpx.Request) -> httpx.Response:
         urls.append(str(request.url))
         return httpx.Response(200, json={"result": []})
 
-    index = AsyncIndex(url=BASE, token="token", retries=0, allow_telemetry=False)
+    index = AsyncIndex(url=url, token="token", retries=0, allow_telemetry=False)
     index._client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
 
     await index.fetch(["1"], namespace="user:1")
