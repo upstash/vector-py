@@ -8,11 +8,14 @@ from upstash_vector.errors import ClientError
 BASE = "https://vector.example.com"
 
 
-def test_default_namespace():
-    assert _path_for("", "/query") == "/query"
+@pytest.mark.parametrize("namespace", ["", None])
+def test_default_namespace(namespace):
+    assert _path_for(namespace, "/query") == "/query"
 
 
-@pytest.mark.parametrize("namespace", ["my-namespace_1", "tenant.a", "a..b", ".hidden"])
+@pytest.mark.parametrize(
+    "namespace", ["0", "my-namespace_1", "tenant.a", "a..b", ".hidden"]
+)
 def test_ordinary_namespace_is_sent_as_before(namespace):
     assert _path_for(namespace, "/query") == f"/query/{namespace}"
 
@@ -47,6 +50,12 @@ def test_dot_namespace_is_not_accepted(namespace):
         _path_for(namespace, "/query")
 
 
+@pytest.mark.parametrize("namespace", [0, False, [], {}, 1])
+def test_non_string_namespace_is_rejected(namespace):
+    with pytest.raises(ClientError, match="Namespace must be a string"):
+        _path_for(namespace, "/query")
+
+
 def test_requested_urls():
     urls = []
 
@@ -70,6 +79,8 @@ def test_requested_urls():
         index.fetch(["1"], namespace="../reset?all")
     with pytest.raises(ClientError):
         index.delete_namespace("..")
+    with pytest.raises(ClientError, match="Namespace must be a string"):
+        index.reset(namespace=0)
     assert len(urls) == 3
 
 
@@ -91,4 +102,6 @@ async def test_requested_urls_async():
         await index.fetch(["1"], namespace="../reset?all")
     with pytest.raises(ClientError):
         await index.delete_namespace("..")
+    with pytest.raises(ClientError, match="Namespace must be a string"):
+        await index.reset(namespace=0)
     assert len(urls) == 1
