@@ -4,7 +4,7 @@ import time
 from platform import python_version
 from typing import Any, Dict
 
-from httpx import AsyncClient, Client
+from httpx import AsyncClient, Client, Response
 
 from upstash_vector import __version__
 from upstash_vector.errors import UpstashError
@@ -29,6 +29,23 @@ def generate_headers(token: str, allow_telemetry: bool) -> Dict[str, str]:
         headers["Upstash-Telemetry-Platform"] = platform
 
     return headers
+
+
+def _parse_response(response: Response) -> Any:
+    try:
+        body = response.json()
+    except ValueError:
+        if not response.is_error:
+            raise
+        # A gateway may send HTML or an empty body instead of an API error.
+        body = None
+
+    if isinstance(body, dict) and "error" in body:
+        raise UpstashError(body["error"])
+    if response.is_error:
+        raise UpstashError(f"HTTP {response.status_code} {response.reason_phrase}")
+
+    return body["result"]
 
 
 def execute_with_parameters(
@@ -56,11 +73,7 @@ def execute_with_parameters(
         assert last_error is not None
         raise last_error
 
-    body = response.json()
-    if "error" in body:
-        raise UpstashError(body["error"])
-
-    return body["result"]
+    return _parse_response(response)
 
 
 async def execute_with_parameters_async(
@@ -88,8 +101,4 @@ async def execute_with_parameters_async(
         assert last_error is not None
         raise last_error
 
-    body = response.json()
-    if "error" in body:
-        raise UpstashError(body["error"])
-
-    return body["result"]
+    return _parse_response(response)
