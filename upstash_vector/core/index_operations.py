@@ -59,11 +59,14 @@ RESUMABLE_QUERY_END_PATH = "/resumable-query-end"
 
 
 def _path_for(namespace: str, path: str) -> str:
-    if namespace == DEFAULT_NAMESPACE or not namespace:
+    if namespace is None:
         return path
 
     if not isinstance(namespace, str):
         raise ClientError("Namespace must be a string.")
+
+    if namespace == DEFAULT_NAMESPACE:
+        return path
 
     if namespace in (".", ".."):
         raise ClientError('Namespace cannot be "." or "..".')
